@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>档案阅览 · 碎片叙事 | 云端同步版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #e9f0fc 0%, #d9e2ef 100%);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .app-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .role-header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 24px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .eye-icon {
+            font-size: 1.8rem;
+            cursor: pointer;
+            background: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: 0.1s;
+            border: 1px solid #e2e8f0;
+        }
+        .eye-icon:hover {
+            background: #fef3c7;
+            transform: scale(1.02);
+        }
+        .export-btn, .import-btn {
+            background: #2c5f8a;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .import-btn {
+            background: #4a6a3b;
+        }
+        .file-input-hidden {
+            display: none;
+        }
+
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            background: #1f2a3e;
+            border-radius: 2rem;
+            padding: 2rem;
+            width: 320px;
+            text-align: center;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.4);
+            border: 1px solid #f5b042;
+        }
+        .login-card h3 {
+            color: #f5b042;
+            margin-bottom: 1.2rem;
+        }
+        .login-card input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 40px;
+            border: none;
+            background: #2c3e4e;
+            color: white;
+            padding-left: 16px;
+        }
+        .login-card button {
+            background: #f5b042;
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .close-modal {
+            margin-top: 12px;
+            background: transparent;
+            color: #a0bbd9;
+            border: 1px solid #4b6b8a;
+        }
+        .error-msg {
+            color: #ff8a6f;
+            font-size: 0.75rem;
+            margin-top: 6px;
+        }
+        .admin-badge {
+            background: #2c3e4e;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            margin-right: 12px;
+            color: #f5b042;
+            font-weight: 500;
+        }
+        .status-badge {
+            background: #e6f7e6;
+            color: #2e6b2e;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+        }
+        .admin-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 24px;
+        }
+        .module-card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+            border: 1px solid #eef2ff;
+        }
+        .module-header {
+            background: #f8fafc;
+            padding: 14px 20px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-bottom: 2px solid #f5b042;
+            color: #1e293b;
+        }
+        .module-content {
+            padding: 16px;
+            max-height: 550px;
+            overflow-y: auto;
+        }
+        .fragment-card {
+            background: #fefcf5;
+            border-radius: 1.2rem;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-left: 5px solid #f5b042;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .fragment-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 6px;
+            color: #2c3e4e;
+        }
+        .fragment-meta {
+            font-size: 0.7rem;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .fragment-content {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #2d3e50;
+        }
+        .social-stats {
+            display: flex;
+            gap: 16px;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+        .avatar-small {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #e2e8f0;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        .flex-row {
+            display: flex;
+            align-items: center;
+        }
+        button {
+            background: #f5b042;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        button.small {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+        button.danger {
+            background: #f1b0a0;
+            color: #7c2d1a;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 1px solid #cbd5e1;
+            margin-top: 4px;
+            margin-bottom: 8px;
+        }
+        label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        hr {
+            margin: 16px 0;
+            border-color: #eef2ff;
+        }
+        .guest-timeline {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            align-items: flex-end;
+        }
+        .filter-group {
+            flex: 1;
+            min-width: 140px;
+        }
+        .filter-group label {
+            display: block;
+            margin-bottom: 4px;
+        }
+        .type-badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            background: #eef2ff;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-left: 8px;
+            font-weight: normal;
+        }
+        .custom-type-tag {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+        .dynamic-type-badge {
+            background: #f1f5f9;
+            color: #334155;
+        }
+        .loading-overlay {
+            text-align: center;
+            padding: 40px;
+            color: #4a627a;
+        }
+    </style>
+</head>
+<body>
+<div id="app" class="app-wrapper">
+    <div class="role-header">
+        <div v-if="isLoggedIn" class="admin-badge">🔧 管理员 · 云端同步</div>
+        <div v-if="isLoggedIn" class="status-badge">💾 自动保存至 Supabase</div>
+        <div class="eye-icon" @click="openLoginModal" title="权限入口">👁️</div>
+    </div>
+
+    <!-- 登录弹窗 -->
+    <div v-if="showLoginModal" class="login-modal">
+        <div class="login-card">
+            <h3>🔐 管理员授权</h3>
+            <input type="password" v-model="loginPassword" placeholder="输入密码" @keyup.enter="attemptLogin">
+            <button @click="attemptLogin">确认</button>
+            <button class="close-modal" @click="closeLoginModal">取消</button>
+            <div class="error-msg" v-if="loginError">密码错误</div>
+        </div>
+    </div>
+
+    <!-- 加载状态 -->
+    <div v-if="loading" class="loading-overlay">📡 正在同步云端档案...</div>
+
+    <!-- 游客视图 -->
+    <div v-if="!isLoggedIn && !loading" class="guest-timeline">
+        <h3 style="margin-bottom: 20px;">📄 档案阅览 · 云端碎片</h3>
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label>📂 档案分类</label>
+                <select v-model="selectedCategory">
+                    <option value="all">全部档案</option>
+                    <option value="news">新闻</option>
+                    <option value="cam">监控画面</option>
+                    <option value="social">社交媒体</option>
+                    <option value="custom">普通档案</option>
+                    <optgroup v-if="dynamicTypes.length" label="动态档案类型">
+                        <option v-for="dt in dynamicTypes" :key="dt.id" :value="'dyn_'+dt.id">{{ dt.typeName }}</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>📅 跳转至日期</label>
+                <input type="date" v-model="jumpDate">
+            </div>
+            <div class="filter-group">
+                <button @click="applyDateJump" style="margin-top: 22px;">🔍 跳转</button>
+                <button @click="clearDateJump" style="margin-top: 22px; margin-left: 8px; background:#94a3b8;">重置</button>
+            </div>
+        </div>
+
+        <div v-if="filteredFragments.length === 0" style="text-align:center; padding: 40px;">—— 暂无档案 ——</div>
+        <div v-for="(item, idx) in filteredFragments" :key="'guest'+idx" class="fragment-card">
+            <div class="fragment-title">
+                {{ item.title || item.username || item.name || '未命名' }}
+                <span class="type-badge" :class="{'custom-type-tag': item.type === 'custom', 'dynamic-type-badge': item.type === 'dynamic'}">{{ item.typeLabel }}</span>
+            </div>
+            <div class="fragment-meta">
+                <span v-if="item.date">{{ item.date }}</span>
+                <span v-if="item.timestamp">{{ item.timestamp }}</span>
+                <span v-if="item.timeAgo">{{ item.timeAgo }}</span>
+                <span v-if="item.customType && item.type === 'custom'">🏷️ {{ item.customType }}</span>
+            </div>
+            <div class="fragment-content">
+                <div v-if="item.avatarUrl !== undefined" class="flex-row" style="margin-bottom: 8px;">
+                    <img :src="item.avatarUrl" class="avatar-small" @error="e=>e.target.style.display='none'" style="margin-right: 8px;">
+                    <span>@{{ item.username }}</span>
+                </div>
+                <div>{{ item.snippet || item.description || item.content }}</div>
+                <div v-if="item.likes !== undefined" class="social-stats">
+                    <span>❤️ {{ item.likes }}</span>
+                    <span>💬 {{ item.comments }}</span>
+                    <span>🔄 {{ item.shares || 0 }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员视图 -->
+    <div v-if="isLoggedIn && !loading" class="admin-dashboard">
+        <!-- 新闻模块 -->
+        <div class="module-card">
+            <div class="module-header">📰 新闻 · 管理</div>
+            <div class="module-content">
+                <div v-for="(news, idx) in newsList" :key="'n'+idx" class="fragment-card">
+                    <div class="fragment-title">{{ news.title }}</div>
+                    <div class="fragment-meta">{{ news.date }}</div>
+                    <div class="fragment-content">{{ news.snippet }}</div>
+                    <div style="margin-top: 10px; text-align:right;">
+                        <button class="small" @click="editNews(idx)">编辑</button>
+                        <button class="small danger" @click="deleteNews(idx)">删除</button>
+                    </div>
+                </div>
+                <hr>
+                <label>新标题</label><input v-model="newNews.title">
+                <label>日期 (YYYY-MM-DD)</label><input v-model="newNews.date" placeholder="2025-04-08">
+                <label>内容摘要</label><textarea rows="2" v-model="newNews.snippet"></textarea>
+                <button @click="addNews">+ 添加新闻</button>
+            </div>
+        </div>
+
+        <!-- 监控模块 -->
+        <div class="module-card">
+            <div class="module-header">📹 监控画面 · 管理</div>
+            <div class="module-content">
+                <div v-for="(cam, idx) in camList" :key="'c'+idx" class="fragment-card">
+                    <div class="fragment-title">{{ cam.name }}</div>
+                    <div class="fragment-meta">{{ cam.timestamp }}</div>
+                    <div class="fragment-content">{{ cam.description }}</div>
+                    <div style="margin-top: 10px; text-align:right;">
+                        <button class="small" @click="editCam(idx)">编辑</button>
+                        <button class="small danger" @click="deleteCam(idx)">删除</button>
+                    </div>
+                </div>
+                <hr>
+                <label>监控点名称</label><input v-model="newCam.name">
+                <label>时间戳</label><input v-model="newCam.timestamp" placeholder="2025-04-07 14:10:03">
+                <label>画面描述</label><textarea rows="2" v-model="newCam.description"></textarea>
+                <button @click="addCam">+ 添加监控</button>
+            </div>
+        </div>
+
+        <!-- 社交媒体模块 (含时间设置功能) -->
+        <div class="module-card">
+            <div class="module-header">💬 社交媒体 · 管理 (可设置发布时间)</div>
+            <div class="module-content">
+                <div v-for="(post, idx) in socialList" :key="'s'+idx" class="fragment-card">
+                    <div class="flex-row">
+                        <img v-if="post.avatarUrl" :src="post.avatarUrl" class="avatar-small" @error="post.avatarUrl=''">
+                        <div v-else class="avatar-small" style="background:#e9e9ef; display:inline-flex; align-items:center; justify-content:center;">👤</div>
+                        <div style="margin-left:8px;"><strong>{{ post.username }}</strong> 
+                            <span style="font-size:0.7rem;">{{ post.timeAgo || post.publishDateDisplay }}</span>
+                        </div>
+                    </div>
+                    <div class="fragment-content" style="margin-top:8px;">{{ post.content }}</div>
+                    <div class="social-stats">
+                        <span>❤️ {{ post.likes }}</span>
+                        <span>💬 {{ post.comments }}</span>
+                        <span>🔄 {{ post.shares || 0 }}</span>
+                    </div>
+                    <div style="margin-top: 10px; display: flex; gap:6px; flex-wrap: wrap; justify-content:flex-end;">
+                        <button class="small" @click="editSocialStats(idx)">编辑赞评</button>
+                        <button class="small" @click="uploadAvatarForPost(idx)">上传头像URL</button>
+                        <button class="small" @click="setPostTime(idx)">⏱️ 设置发布时间</button>
+                        <button class="small danger" @click="deleteSocial(idx)">删除</button>
+                    </div>
+                </div>
+                <hr>
+                <label>用户名</label><input v-model="newSocial.username">
+                <label>帖子内容</label><textarea rows="2" v-model="newSocial.content"></textarea>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <div style="flex:1"><label>👍 点赞</label><input type="number" v-model.number="newSocial.likes"></div>
+                    <div style="flex:1"><label>💬 评论</label><input type="number" v-model.number="newSocial.comments"></div>
+                    <div style="flex:1"><label>🔄 分享</label><input type="number" v-model.number="newSocial.shares"></div>
+                </div>
+                <label>头像图片URL</label><input v-model="newSocial.avatarUrl" placeholder="https://...">
+                <label>发布时间 (可选，留空则自动为当前时间)</label>
+                <input type="datetime-local" v-model="newSocial.publishDateTime">
+                <button @click="addSocialPost" style="margin-top:8px;">+ 发布动态</button>
+            </div>
+        </div>
+
+        <!-- 普通档案 (自定义类型) 管理模块 -->
+        <div class="module-card">
+            <div class="module-header">📄 普通档案 · 自定义类型</div>
+            <div class="module-content">
+                <div v-for="(custom, idx) in customArchives" :key="'cust'+idx" class="fragment-card">
+                    <div class="fragment-title">{{ custom.title }} <span class="type-badge custom-type-tag">{{ custom.customType }}</span></div>
+                    <div class="fragment-meta">{{ custom.date }}</div>
+                    <div class="fragment-content">{{ custom.content }}</div>
+                    <div style="margin-top: 10px; text-align:right;">
+                        <button class="small" @click="editCustomArchive(idx)">编辑</button>
+                        <button class="small danger" @click="deleteCustomArchive(idx)">删除</button>
+                    </div>
+                </div>
+                <hr>
+                <label>标题</label><input v-model="newCustom.title">
+                <label>自定义类型 (如: 信件 / 日志 / 通告)</label><input v-model="newCustom.customType" placeholder="例: 密函">
+                <label>日期</label><input v-model="newCustom.date" placeholder="2025-04-08">
+                <label>内容</label><textarea rows="2" v-model="newCustom.content"></textarea>
+                <button @click="addCustomArchive">+ 添加普通档案</button>
+            </div>
+        </div>
+
+        <!-- 动态档案类型管理模块 -->
+        <div class="module-card">
+            <div class="module-header">🏷️ 动态档案类型 · 管理</div>
+            <div class="module-content">
+                <div style="background:#f1f5f9; border-radius:1rem; padding:12px; margin-bottom:16px;">
+                    <label>新增档案类型名称</label>
+                    <input v-model="newDynamicTypeName" placeholder="例如: 机密报告 / 实验记录">
+                    <button @click="addDynamicType" style="margin-top:8px; width:100%;">+ 创建新档案类型</button>
+                </div>
+                <div v-if="dynamicTypes.length === 0" style="text-align:center; padding:12px; color:#64748b;">暂无动态类型，点击上方按钮创建</div>
+                <div v-for="(dType, idx) in dynamicTypes" :key="dType.id" class="fragment-card" style="border-left-color: #7c9cbf;">
+                    <div class="flex-row" style="justify-content: space-between;">
+                        <div><strong>{{ dType.typeName }}</strong><span class="type-badge" style="margin-left: 8px;">动态类型</span></div>
+                        <button class="small danger" @click="deleteDynamicType(idx)">删除类型</button>
+                    </div>
+                    <div style="font-size:0.7rem; color:#5b6e8c; margin-top: 6px;">关联档案数: {{ getDynamicTypeCount(dType.id) }}</div>
+                    <div style="margin-top: 8px;">
+                        <button class="small" @click="addEntryForDynamicType(dType.id)" style="background:#3b82f6;">+ 添加此类型档案</button>
+                    </div>
+                </div>
+                <div v-if="dynamicArchives.length > 0" style="margin-top: 16px;">
+                    <hr>
+                    <label style="font-weight: bold;">📋 全部动态档案</label>
+                    <div v-for="(dynArc, idx) in dynamicArchives" :key="'dyn'+idx" class="fragment-card" style="border-left-color: #a0c4e2;">
+                        <div class="fragment-title">{{ dynArc.title }} <span class="type-badge dynamic-type-badge">{{ getDynamicTypeName(dynArc.dynamicTypeId) }}</span></div>
+                        <div class="fragment-meta">{{ dynArc.date }}</div>
+                        <div class="fragment-content">{{ dynArc.content }}</div>
+                        <div style="margin-top: 10px; text-align:right;">
+                            <button class="small" @click="editDynamicArchive(idx)">编辑</button>
+                            <button class="small danger" @click="deleteDynamicArchive(idx)">删除</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    // ==================== SUPABASE 配置 ====================
+    // ⚠️ 请替换成你自己的 Supabase 项目 URL 和 anon key
+    const SUPABASE_URL = 'https://zdgdxholfeaglugplhnz.supabase.co/rest/v1/';     // 替换为你的 URL
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkZ2R4aG9sZmVhZ2x1Z3BsaG56Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NjgwOTEsImV4cCI6MjA5NjE0NDA5MX0.5atPRIu3qNu-ZyiVunqYx2V8VCkiaOlH-wfPbWtmy48';              // 替换为你的 anon key
+    // ======================================================
+    
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    
+    // 默认数据
+    const defaultData = {
+        newsList: [
+            { title: '北极圈异常信号', date: '2025-04-03', snippet: '科考站记录到重复脉冲，来源不明。' },
+            { title: '深海探测器失联', date: '2025-04-05', snippet: '最后传回的画面中出现异常光影。' }
+        ],
+        camList: [
+            { name: '主控室走廊', timestamp: '2025-04-06 03:22:11', description: '一个黑影迅速闪过，随后监控短暂雪花。' },
+            { name: '地下停车场B区', timestamp: '2025-04-07 14:10:03', description: '有人留下加密U盘后被取走。' }
+        ],
+        socialList: [
+            { id: 's1', username: '深渊观测者', avatarUrl: '', content: '那个信号我解码了一部分，好像在说"方舟已启"……', likes: 47, comments: 12, shares: 5, publishDate: '2025-04-05T18:30:00', timeAgo: '4月5日' },
+            { id: 's2', username: 'AI觉醒观察', avatarUrl: '', content: '监控里那个影子不符合人类行走姿态，注意安全。', likes: 89, comments: 33, shares: 18, publishDate: '2025-04-06T09:15:00', timeAgo: '4月6日' }
+        ],
+        customArchives: [
+            { id: 'c1', title: '破损日志本', customType: '日志', date: '2025-04-01', content: '第四天，设备开始出现异响。' },
+            { id: 'c2', title: '加密信函', customType: '信件', date: '2025-04-02', content: '致所有单位：立即撤离坐标区域。' }
+        ],
+        dynamicTypes: [],
+        dynamicArchives: []
+    };
+    
+    // 管理员密码 (已改为 admin333)
+    const ADMIN_PASSWORD = 'admin333';
+    
+    // Supabase 操作函数
+    async function loadFromSupabase() {
+        const { data, error } = await supabase.from('archives').select('*');
+        if (error) {
+            console.error('加载失败:', error);
+            return null;
+        }
+        const result = {};
+        for (const item of data) {
+            result[item.type] = item.data;
+        }
+        return result;
+    }
+    
+    async function saveToSupabase(type, data) {
+        const { error } = await supabase.from('archives').upsert({
+            id: type,
+            type: type,
+            data: data,
+            updated_at: new Date().toISOString()
+        });
+        if (error) console.error('保存失败:', type, error);
+        return !error;
+    }
+    
+    new Vue({
+        el: '#app',
+        data: {
+            isLoggedIn: false,
+            showLoginModal: false,
+            loginPassword: '',
+            loginError: false,
+            loading: true,
+            newsList: [],
+            camList: [],
+            socialList: [],
+            customArchives: [],
+            dynamicTypes: [],
+            dynamicArchives: [],
+            newNews: { title: '', date: '', snippet: '' },
+            newCam: { name: '', timestamp: '', description: '' },
+            newSocial: { username: '', content: '', likes: 0, comments: 0, shares: 0, avatarUrl: '', publishDateTime: '' },
+            newCustom: { title: '', customType: '', date: '', content: '' },
+            newDynamicTypeName: '',
+            selectedCategory: 'all',
+            jumpDate: '',
+            dateJumpedTo: null
+        },
+        computed: {
+            allFragments() {
+                let merged = [];
+                this.newsList.forEach(n => {
+                    merged.push({ id: 'n'+Date.now()+Math.random(), type: 'news', typeLabel: '新闻', title: n.title, date: n.date, snippet: n.snippet });
+                });
+                this.camList.forEach(c => {
+                    merged.push({ id: 'c'+Date.now()+Math.random(), type: 'cam', typeLabel: '监控', title: c.name, date: c.timestamp?.split(' ')[0], timestamp: c.timestamp, description: c.description });
+                });
+                this.socialList.forEach(s => {
+                    merged.push({ id: s.id, type: 'social', typeLabel: '社交媒体', username: s.username, avatarUrl: s.avatarUrl, content: s.content, likes: s.likes, comments: s.comments, shares: s.shares, date: s.publishDate?.split('T')[0], timeAgo: s.timeAgo });
+                });
+                this.customArchives.forEach(c => {
+                    merged.push({ id: c.id, type: 'custom', typeLabel: c.customType || '档案', title: c.title, date: c.date, content: c.content, customType: c.customType });
+                });
+                this.dynamicArchives.forEach(d => {
+                    let t = this.dynamicTypes.find(t => t.id == d.dynamicTypeId);
+                    merged.push({ id: d.id, type: 'dynamic', typeLabel: t ? t.typeName : '动态档案', title: d.title, date: d.date, content: d.content, dynamicTypeId: d.dynamicTypeId });
+                });
+                return merged;
+            },
+            filteredFragments() {
+                let list = this.allFragments;
+                if (this.selectedCategory !== 'all') {
+                    if (this.selectedCategory === 'news') list = list.filter(f => f.type === 'news');
+                    else if (this.selectedCategory === 'cam') list = list.filter(f => f.type === 'cam');
+                    else if (this.selectedCategory === 'social') list = list.filter(f => f.type === 'social');
+                    else if (this.selectedCategory === 'custom') list = list.filter(f => f.type === 'custom');
+                    else if (this.selectedCategory.startsWith('dyn_')) {
+                        let tid = this.selectedCategory.slice(4);
+                        list = list.filter(f => f.type === 'dynamic' && f.dynamicTypeId == tid);
+                    }
+                }
+                if (this.dateJumpedTo) {
+                    let target = this.dateJumpedTo;
+                    let sorted = [...list].sort((a,b) => (a.date || '').localeCompare(b.date || ''));
+                    let idx = sorted.findIndex(i => (i.date || '') >= target);
+                    if (idx !== -1) list = sorted.slice(idx);
+                }
+                return list;
+            }
+        },
+        async mounted() {
+            await this.loadAllData();
+            this.loading = false;
+        },
+        methods: {
+            async loadAllData() {
+                const data = await loadFromSupabase();
+                if (data && Object.keys(data).length > 0) {
+                    this.newsList = data.newsList || defaultData.newsList;
+                    this.camList = data.camList || defaultData.camList;
+                    this.socialList = data.socialList || defaultData.socialList;
+                    this.customArchives = data.customArchives || defaultData.customArchives;
+                    this.dynamicTypes = data.dynamicTypes || defaultData.dynamicTypes;
+                    this.dynamicArchives = data.dynamicArchives || defaultData.dynamicArchives;
+                } else {
+                    this.newsList = [...defaultData.newsList];
+                    this.camList = [...defaultData.camList];
+                    this.socialList = [...defaultData.socialList];
+                    this.customArchives = [...defaultData.customArchives];
+                    this.dynamicTypes = [...defaultData.dynamicTypes];
+                    this.dynamicArchives = [...defaultData.dynamicArchives];
+                    await this.saveAll();
+                }
+            },
+            async saveAll() {
+                await saveToSupabase('newsList', this.newsList);
+                await saveToSupabase('camList', this.camList);
+                await saveToSupabase('socialList', this.socialList);
+                await saveToSupabase('customArchives', this.customArchives);
+                await saveToSupabase('dynamicTypes', this.dynamicTypes);
+                await saveToSupabase('dynamicArchives', this.dynamicArchives);
+            },
+            async saveNews() { await saveToSupabase('newsList', this.newsList); },
+            async saveCam() { await saveToSupabase('camList', this.camList); },
+            async saveSocial() { await saveToSupabase('socialList', this.socialList); },
+            async saveCustom() { await saveToSupabase('customArchives', this.customArchives); },
+            async saveDynamic() { 
+                await saveToSupabase('dynamicTypes', this.dynamicTypes);
+                await saveToSupabase('dynamicArchives', this.dynamicArchives);
+            },
+            openLoginModal() { this.showLoginModal = true; this.loginError = false; this.loginPassword = ''; },
+            closeLoginModal() { this.showLoginModal = false; },
+            attemptLogin() {
+                if (this.loginPassword === ADMIN_PASSWORD) {
+                    this.isLoggedIn = true;
+                    this.showLoginModal = false;
+                    this.loginError = false;
+                    this.loginPassword = '';
+                } else {
+                    this.loginError = true;
+                }
+            },
+            addNews() { if(!this.newNews.title) return alert('标题不能为空'); this.newsList.push({ ...this.newNews }); this.newNews = { title: '', date: '', snippet: '' }; this.saveNews(); },
+            editNews(i) { let item = this.newsList[i]; let nt = prompt('新标题', item.title); if(nt && nt.trim()) item.title = nt; let ns = prompt('新摘要', item.snippet); if(ns !== null) item.snippet = ns; let nd = prompt('日期', item.date); if(nd !== null) item.date = nd; this.saveNews(); },
+            deleteNews(i) { if(confirm('删除？')) { this.newsList.splice(i,1); this.saveNews(); } },
+            addCam() { if(!this.newCam.name) return alert('名称不能为空'); this.camList.push({ ...this.newCam }); this.newCam = { name: '', timestamp: '', description: '' }; this.saveCam(); },
+            editCam(i) { let c = this.camList[i]; let nn = prompt('监控点', c.name); if(nn && nn.trim()) c.name = nn; let nd = prompt('描述', c.description); if(nd !== null) c.description = nd; let nt = prompt('时间', c.timestamp); if(nt !== null) c.timestamp = nt; this.saveCam(); },
+            deleteCam(i) { if(confirm('删除？')) { this.camList.splice(i,1); this.saveCam(); } },
+            addSocialPost() {
+                if(!this.newSocial.username || !this.newSocial.content) return alert('用户名和内容必填');
+                let publishDate = this.newSocial.publishDateTime ? new Date(this.newSocial.publishDateTime).toISOString() : new Date().toISOString();
+                let displayTime = this.newSocial.publishDateTime ? this.newSocial.publishDateTime.replace('T', ' ') : '刚刚';
+                let newPost = { id: Date.now().toString(), username: this.newSocial.username, avatarUrl: this.newSocial.avatarUrl || '', content: this.newSocial.content, likes: this.newSocial.likes || 0, comments: this.newSocial.comments || 0, shares: this.newSocial.shares || 0, publishDate: publishDate, timeAgo: displayTime };
+                this.socialList.unshift(newPost);
+                this.newSocial = { username: '', content: '', likes: 0, comments: 0, shares: 0, avatarUrl: '', publishDateTime: '' };
+                this.saveSocial();
+            },
+            editSocialStats(i) { let p = this.socialList[i]; let l = prompt('点赞数', p.likes); if(l && !isNaN(parseInt(l))) p.likes = parseInt(l); let c = prompt('评论数', p.comments); if(c && !isNaN(parseInt(c))) p.comments = parseInt(c); let s = prompt('分享数', p.shares); if(s && !isNaN(parseInt(s))) p.shares = parseInt(s); this.saveSocial(); },
+            uploadAvatarForPost(i) { let url = prompt('头像URL', this.socialList[i].avatarUrl || 'https://randomuser.me/api/portraits/men/32.jpg'); if(url !== null) this.socialList[i].avatarUrl = url; this.saveSocial(); },
+            setPostTime(i) { let p = this.socialList[i]; let current = p.publishDate ? p.publishDate.slice(0,16) : ''; let newTime = prompt('发布时间 (YYYY-MM-DDTHH:MM)', current); if(newTime) { let dateObj = new Date(newTime); if(!isNaN(dateObj.getTime())) { p.publishDate = dateObj.toISOString(); p.timeAgo = newTime.replace('T', ' '); this.saveSocial(); } else alert('格式无效'); } },
+            deleteSocial(i) { if(confirm('删除？')) { this.socialList.splice(i,1); this.saveSocial(); } },
+            addCustomArchive() { if(!this.newCustom.title || !this.newCustom.customType) return alert('标题和类型不能为空'); this.customArchives.push({ id: Date.now().toString(), ...this.newCustom }); this.newCustom = { title: '', customType: '', date: '', content: '' }; this.saveCustom(); },
+            editCustomArchive(i) { let a = this.customArchives[i]; let nt = prompt('新标题', a.title); if(nt && nt.trim()) a.title = nt; let nc = prompt('自定义类型', a.customType); if(nc && nc.trim()) a.customType = nc; let nd = prompt('日期', a.date); if(nd !== null) a.date = nd; let ncont = prompt('内容', a.content); if(ncont !== null) a.content = ncont; this.saveCustom(); },
+            deleteCustomArchive(i) { if(confirm('删除？')) { this.customArchives.splice(i,1); this.saveCustom(); } },
+            addDynamicType() { if(!this.newDynamicTypeName.trim()) return alert('请输入类型名称'); this.dynamicTypes.push({ id: Date.now().toString(), typeName: this.newDynamicTypeName.trim() }); this.newDynamicTypeName = ''; this.saveDynamic(); },
+            deleteDynamicType(i) { let tid = this.dynamicTypes[i].id; if(this.dynamicArchives.some(a => a.dynamicTypeId === tid) && !confirm('该类型下有档案，删除会一并删除')) return; this.dynamicArchives = this.dynamicArchives.filter(a => a.dynamicTypeId !== tid); this.dynamicTypes.splice(i,1); this.saveDynamic(); },
+            getDynamicTypeCount(id) { return this.dynamicArchives.filter(a => a.dynamicTypeId === id).length; },
+            getDynamicTypeName(id) { let t = this.dynamicTypes.find(t => t.id === id); return t ? t.typeName : '未知'; },
+            addEntryForDynamicType(tid) { let title = prompt('档案标题'); if(!title) return; let content = prompt('内容'); if(!content) return; let date = prompt('日期 (YYYY-MM-DD)', new Date().toISOString().slice(0,10)); this.dynamicArchives.push({ id: Date.now().toString(), dynamicTypeId: tid, title, content, date: date || new Date().toISOString().slice(0,10) }); this.saveDynamic(); },
+            editDynamicArchive(i) { let a = this.dynamicArchives[i]; let nt = prompt('新标题', a.title); if(nt && nt.trim()) a.title = nt; let nc = prompt('新内容', a.content); if(nc !== null) a.content = nc; let nd = prompt('日期', a.date); if(nd !== null) a.date = nd; this.saveDynamic(); },
+            deleteDynamicArchive(i) { if(confirm('删除？')) { this.dynamicArchives.splice(i,1); this.saveDynamic(); } },
+            applyDateJump() { if(this.jumpDate) this.dateJumpedTo = this.jumpDate; else alert('请选择日期'); },
+            clearDateJump() { this.dateJumpedTo = null; this.jumpDate = ''; }
+        }
+    });
+</script>
+</body>
+</html>
